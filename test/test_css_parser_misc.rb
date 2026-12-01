@@ -187,6 +187,19 @@ class CssParserTests < Minitest::Test
     assert_equal ".specs {font-family:Helvetica;font-weight:bold;font-style:italic;color:#008CA8;font-size:1.4em;list-style-image:url('http://www.example.org/directory/images/bullet.gif');}", converted_css
   end
 
+  def test_converting_uris_with_whitespace_inside_url
+    base_uri = 'http://www.example.org/style/basic.css'
+    ["body { background: url( yellow.png ) };",
+     "body { background: url( 'yellow.png' ) };",
+     "body { background: url(\t\"yellow.png\"\n) };"].each do |css|
+      converted_css = CssParser.convert_uris(css, base_uri)
+      assert_equal "body { background: url('http://www.example.org/style/yellow.png') };", converted_css
+    end
+
+    converted_css = CssParser.convert_uris("body { background: url( 'http://www.example.com/yellow.png' ) };", base_uri)
+    assert_equal "body { background: url('http://www.example.com/yellow.png') };", converted_css
+  end
+
   def test_ruleset_with_braces
     # parser = Parser.new
     # parser.add_block!("div { background-color: black !important; }")

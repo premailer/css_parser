@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix `CssParser.convert_uris` keeping the optional white space inside `url( ... )` in the converted URI (e.g. `url( 'a.png' )` became `url('http://example.org/ a.png ')`)
 
 ### Version 3.4.0
 * Speed up `RuleSet::Declarations#to_s` ~20x: its clean-up regexp matched the empty string at every character (`[\n\r\f\t]*`), making `gsub!` replace at every position; the unreachable `\s+$` branch is dropped, output unchanged
