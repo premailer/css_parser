@@ -135,6 +135,8 @@ module CssParser
 
     css.gsub(URI_RX) do
       uri = Regexp.last_match(1).to_s.gsub(/["']+/, '')
+      # white space is allowed between the parentheses and the URI: https://www.w3.org/TR/CSS21/syndata.html#uri
+      uri.strip!
       # Don't process URLs that are already absolute
       unless uri.match?(%r{^[a-z]+://}i)
         begin
