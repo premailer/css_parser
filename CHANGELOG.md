@@ -1,6 +1,8 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+
+### Version 3.5.0
 * Fix `CssParser.convert_uris` keeping the optional white space inside `url( ... )` in the converted URI (e.g. `url( 'a.png' )` became `url('http://example.org/ a.png ')`)
 
 ### Version 3.4.0
