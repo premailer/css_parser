@@ -94,8 +94,17 @@ module CssParser
     # Returns an array of declarations.
     def find_by_selector(selector, media_types = :all)
       out = []
-      each_selector(media_types) do |sel, dec, _spec|
-        out << dec if sel.strip == selector.strip
+      target = nil
+      # walk the rule sets directly: the specificity each_selector computes is not needed here,
+      # and a rule set's declarations are only serialized when one of its selectors matches
+      each_rule_set(media_types) do |rule_set, _media_types|
+        dec = nil
+        rule_set.selectors.each do |sel|
+          next unless sel.strip == (target ||= selector.strip)
+
+          dec ||= rule_set.declarations_to_s
+          out << dec
+        end
       end
       out
     end
@@ -295,10 +304,15 @@ module CssParser
     def to_h(which_media = :all)
       out = {}
       styles_by_media_types = {}
-      each_selector(which_media) do |selectors, declarations, _specificity, media_types|
-        media_types.each do |media_type|
-          styles_by_media_types[media_type] ||= []
-          styles_by_media_types[media_type] << [selectors, declarations]
+      # same walk as each_selector, minus the specificity it computes for every selector
+      each_rule_set(which_media) do |rule_set, media_types|
+        declarations = rule_set.declarations_to_s
+        rule_set.selectors.each do |selector|
+          selectors = selector.strip
+          media_types.each do |media_type|
+            styles_by_media_types[media_type] ||= []
+            styles_by_media_types[media_type] << [selectors, declarations]
+          end
         end
       end
 
@@ -331,10 +345,15 @@ module CssParser
       out = []
       styles_by_media_types = {}
 
-      each_selector(which_media) do |selectors, declarations, _specificity, media_types|
-        media_types.each do |media_type|
-          styles_by_media_types[media_type] ||= []
-          styles_by_media_types[media_type] << [selectors, declarations]
+      # same walk as each_selector, minus the specificity it computes for every selector
+      each_rule_set(which_media) do |rule_set, media_types|
+        declarations = rule_set.declarations_to_s
+        rule_set.selectors.each do |selector|
+          selectors = selector.strip
+          media_types.each do |media_type|
+            styles_by_media_types[media_type] ||= []
+            styles_by_media_types[media_type] << [selectors, declarations]
+          end
         end
       end
 

@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Speed up `Parser#find_by_selector`, `#to_s` and `#to_h`: they no longer compute the specificity of each selector, which they do not use, and `find_by_selector` serializes declarations only for matching rule sets
 
 ### Version 3.5.0
 * Fix `CssParser.convert_uris` keeping the optional white space inside `url( ... )` in the converted URI (e.g. `url( 'a.png' )` became `url('http://example.org/ a.png ')`)
