@@ -2,6 +2,9 @@
 
 ### Unreleased
 
+### Version 3.6.0
+* Speedup matching by skiping unused specificity in find_by_selector, to_s and to_h
+
 ### Version 3.5.0
 * Fix `CssParser.convert_uris` keeping the optional white space inside `url( ... )` in the converted URI (e.g. `url( 'a.png' )` became `url('http://example.org/ a.png ')`)
 
