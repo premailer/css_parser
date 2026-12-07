@@ -95,16 +95,8 @@ module CssParser
     def find_by_selector(selector, media_types = :all)
       out = []
       target = nil
-      # walk the rule sets directly: the specificity each_selector computes is not needed here,
-      # and a rule set's declarations are only serialized when one of its selectors matches
-      each_rule_set(media_types) do |rule_set, _media_types|
-        dec = nil
-        rule_set.selectors.each do |sel|
-          next unless sel.strip == (target ||= selector.strip)
-
-          dec ||= rule_set.declarations_to_s
-          out << dec
-        end
+      each_rule_set_selector(media_types) do |sel, rule_set, _media_types|
+        out << rule_set.declarations_to_s if sel == (target ||= selector.strip)
       end
       out
     end
@@ -303,18 +295,7 @@ module CssParser
     # Output all CSS rules as a Hash
     def to_h(which_media = :all)
       out = {}
-      styles_by_media_types = {}
-      # same walk as each_selector, minus the specificity it computes for every selector
-      each_rule_set(which_media) do |rule_set, media_types|
-        declarations = rule_set.declarations_to_s
-        rule_set.selectors.each do |selector|
-          selectors = selector.strip
-          media_types.each do |media_type|
-            styles_by_media_types[media_type] ||= []
-            styles_by_media_types[media_type] << [selectors, declarations]
-          end
-        end
-      end
+      styles_by_media_types = group_styles_by_media_type(which_media)
 
       styles_by_media_types.each_pair do |media_type, media_styles|
         ms = {}
@@ -343,19 +324,7 @@ module CssParser
     # Output all CSS rules as a single stylesheet.
     def to_s(which_media = :all)
       out = []
-      styles_by_media_types = {}
-
-      # same walk as each_selector, minus the specificity it computes for every selector
-      each_rule_set(which_media) do |rule_set, media_types|
-        declarations = rule_set.declarations_to_s
-        rule_set.selectors.each do |selector|
-          selectors = selector.strip
-          media_types.each do |media_type|
-            styles_by_media_types[media_type] ||= []
-            styles_by_media_types[media_type] << [selectors, declarations]
-          end
-        end
-      end
+      styles_by_media_types = group_styles_by_media_type(which_media)
 
       styles_by_media_types.each_pair do |media_type, media_styles|
         media_block = (media_type != :all)
@@ -883,6 +852,26 @@ module CssParser
       @css_source = ''
       @css_rules = []
       @css_warnings = []
+    end
+
+    # Like each_selector, but skips the specificity (not needed by callers) and
+    # yields the rule set so declarations are only serialized when used.
+    def each_rule_set_selector(media_types = :all) # :yields: selector, rule_set, media_types
+      each_rule_set(media_types) do |rule_set, rule_media_types|
+        rule_set.selectors.each { |sel| yield sel.strip, rule_set, rule_media_types }
+      end
+    end
+
+    # Returns {media_type => [[selector, declarations], ...]}, serializing declarations once per rule set.
+    def group_styles_by_media_type(which_media)
+      grouped = {}
+      each_rule_set(which_media) do |rule_set, media_types|
+        declarations = rule_set.declarations_to_s
+        rule_set.selectors.each do |sel|
+          media_types.each { |media_type| (grouped[media_type] ||= []) << [sel.strip, declarations] }
+        end
+      end
+      grouped
     end
 
     # recurse through nested nodes and return them as Hashes nested in
