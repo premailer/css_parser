@@ -74,6 +74,17 @@ class CssParserOffsetCaptureTests < Minitest::Test
     assert_equal 'index.html', rules[3].filename
   end
 
+  def test_capturing_offsets_after_comments_and_quoted_markers
+    css = '/* é */ .first { content: "/* string */"; } /* x */ .second { color: red; }'
+    @cp.load_string!(css, capture_offsets: true, filename: 'test.css')
+
+    rules = @cp.find_rule_sets(['.first', '.second'])
+    assert_equal 2, rules.length
+    assert_equal css.index('.first'), rules[0].offset.first
+    assert_equal css.index('.second'), rules[1].offset.first
+    assert_equal ['content: "/* string */";'], @cp.find_by_selector('.first')
+  end
+
   def test_capturing_offsets_with_imports
     base_dir = Pathname.new(__dir__).join('fixtures')
     @cp.load_file!('import1.css', base_dir: base_dir, capture_offsets: true)

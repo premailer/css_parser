@@ -61,6 +61,38 @@ class CssParserTests < Minitest::Test
     end
   end
 
+  def test_comment_markers_inside_strings_are_preserved
+    css = <<~CSS
+      /* genuine comment */
+      .value { content: "/* this is just a string */"; }
+      .one[name="/*"] { background: yellow; }
+      .two[name="*/"] { display: flex; }
+    CSS
+
+    @cp.add_block!(css)
+
+    assert_equal ['content: "/* this is just a string */";'], @cp.find_by_selector('.value')
+    assert_equal ['background: yellow;'], @cp.find_by_selector('.one[name="/*"]')
+    assert_equal ['display: flex;'], @cp.find_by_selector('.two[name="*/"]')
+  end
+
+  def test_comment_cleanup_respects_escaped_quotes_and_single_quotes
+    css = <<~'CSS'
+      .a { content: "escaped \" /* text */"; }
+      .b { content: '/* text */'; } /* remove "quotes" */
+      .c { color: red; } /* unfinished
+    CSS
+    assert_equal css.sub('/* remove "quotes" */', ''), @cp.send(:cleanup_block, css)
+  end
+
+  def test_comment_cleanup_recovers_after_unescaped_newline_in_string
+    css = ".a { content: \"bad\n/* remove */ .b { color: red; }"
+    assert_equal css.sub('/* remove */', ''), @cp.send(:cleanup_block, css)
+
+    continued = ".a { content: \"line\\\r\n/* text */\"; } /* remove */"
+    assert_equal continued.sub('/* remove */', ''), @cp.send(:cleanup_block, continued)
+  end
+
   def test_parsing_blocks
     # dervived from http://www.w3.org/TR/CSS21/syndata.html#rule-sets
     css = <<-CSS

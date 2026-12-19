@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Preserve CSS comment markers inside quoted strings while stripping actual comments.
 
 ### Version 3.6.0
 * Speedup matching by skiping unused specificity in find_by_selector, to_s and to_h
