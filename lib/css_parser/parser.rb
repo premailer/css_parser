@@ -26,7 +26,7 @@ module CssParser
   # [<tt>allow_file_uris</tt>] Permit <tt>file://</tt> URIs via <tt>load_uri!</tt>. Boolean, default is <tt>false</tt>. When <tt>false</tt> (the default), a caller that passes a <tt>file://</tt> URI to <tt>load_uri!</tt> — directly or via a CSS <tt>@import</tt> resolved against a <tt>file://</tt> base_uri — is refused, closing the local-file-disclosure vector when the URI is influenced by user input. <tt>load_file!</tt> is unaffected: it is the explicit local-file API and takes a caller-supplied path. Independent of <tt>allow_local_network</tt>.
   class Parser
     USER_AGENT = "Ruby CSS Parser/#{CssParser::VERSION} (https://github.com/premailer/css_parser)".freeze
-    RULESET_TOKENIZER_RX = /\s+|\\{2,}|\\?[{}\s"]|[()]|.[^\s"{}()\\]*/.freeze
+    RULESET_TOKENIZER_RX = /\s+|\\[\\'"]|\\?[{}\s]|['"()]|.[^\s"'{}()\\]*/.freeze
     STRIP_CSS_COMMENTS_RX = %r{/\*.*?\*/}m.freeze
     STRIP_HTML_COMMENTS_RX = /<!--|-->/m.freeze
 
@@ -375,7 +375,7 @@ module CssParser
       block_depth = 0
 
       in_charset = false # @charset is ignored for now
-      in_string = false
+      quote = nil
       in_at_media_rule = false
       in_media_block = false
 
@@ -395,25 +395,26 @@ module CssParser
         token = scanner.scan(RULESET_TOKENIZER_RX)
         end_offset = scanner.pos
 
-        if token.start_with?('"') # found un-escaped double quote
-          in_string = !in_string
+        case token
+        when '"', "'"
+          quote = quote == token ? nil : (quote || token)
         end
 
         if in_declarations > 0
           # too deep, malformed declaration block
           if in_declarations > 1
-            in_declarations -= 1 if token.include?('}')
+            in_declarations -= 1 if token == '}'
             next
           end
 
-          if !in_string && token.include?('{')
+          if !quote && token == '{'
             in_declarations += 1
             next
           end
 
           current_declarations << token
 
-          if !in_string && token.include?('}')
+          if !quote && token == '}'
             current_declarations.gsub!(/\}\s*$/, '')
 
             in_declarations -= 1
@@ -442,7 +443,7 @@ module CssParser
           in_at_media_rule = true
           current_media_queries = []
         elsif in_at_media_rule
-          if token.include?('{')
+          if token == '{'
             block_depth += 1
             in_at_media_rule = false
             in_media_block = true
@@ -471,7 +472,7 @@ module CssParser
         elsif in_charset or /@charset/i.match?(token)
           # iterate until we are out of the charset declaration
           in_charset = !token.include?(';')
-        elsif !in_string && token.include?('}')
+        elsif !quote && token == '}'
           block_depth -= 1
 
           # reset the current media query scope
@@ -479,7 +480,7 @@ module CssParser
             current_media_queries = [:all]
             in_media_block = false
           end
-        elsif !in_string && token.include?('{')
+        elsif !quote && token == '{'
           current_selectors.strip!
           in_declarations += 1
         else

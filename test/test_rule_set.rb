@@ -77,6 +77,55 @@ class RuleSetTests < Minitest::Test
     assert_equal('no-repeat;', rs['background-repeat'])
   end
 
+  def test_parser_keeps_semicolons_inside_quoted_content
+    parser = CssParser::Parser.new
+    parser.load_string!(<<~CSS)
+      .test-1 {
+        display: grid;
+        content: "I came; I saw; I conquered.";
+        color: red;
+      }
+    CSS
+
+    assert_equal ['display: grid; content: "I came; I saw; I conquered."; color: red;'], parser.find_by_selector('.test-1')
+  end
+
+  def test_parser_keeps_following_rules_after_mixed_and_escaped_quotes
+    parser = CssParser::Parser.new
+    parser.load_string!(<<~'CSS')
+      .first { content: 'one "quote; two'; color: red; }
+      .second { content: "slashes\\\"; kept"; color: blue; }
+      .third { color: green; }
+    CSS
+
+    assert_equal [%q(content: 'one "quote; two'; color: red;)], parser.find_by_selector('.first')
+    assert_equal ['content: "slashes\\\\\\"; kept"; color: blue;'], parser.find_by_selector('.second')
+    assert_equal ['color: green;'], parser.find_by_selector('.third')
+  end
+
+  def test_each_declaration_keeps_semicolons_after_escaped_quotes
+    value = %q('café\';b' "c\";d" "e\\\\")
+    rs = RuleSet.new(block: "content: #{value}; color: red;")
+
+    assert_equal "#{value};", rs['content']
+    assert_equal 'red;', rs['color']
+  end
+
+  def test_each_declaration_keeps_semicolons_inside_nested_blocks
+    value = 'outer(inner(")"), x; [a;b], c)'
+    rs = RuleSet.new(block: "custom: #{value}; color: red;")
+
+    assert_equal "#{value};", rs['custom']
+    assert_equal 'red;', rs['color']
+  end
+
+  def test_each_declaration_preserves_an_escaped_semicolon_at_the_end_of_a_value
+    rs = RuleSet.new(block: %q(--value: example\;; color: red;))
+
+    assert_equal %q(example\;;), rs['--value']
+    assert_equal 'red;', rs['color']
+  end
+
   def test_each_declaration_with_newlines
     expected = Set[
       {property: 'background-image', value: 'url(foo;bar)', is_important: false},

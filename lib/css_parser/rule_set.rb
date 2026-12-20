@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'forwardable'
+require 'strscan'
 
 module CssParser
   class RuleSet
@@ -21,7 +22,7 @@ module CssParser
     NORMALIZED_PROPERTY_RX = /\A[-a-z0-9_]+\z/.freeze
     BLANK_VALUE_RX = /\A[\s\0]*\z/.freeze
     SURROUNDING_WHITESPACE_RX = /\A[\s\0]|[\s\0]\z/.freeze
-    TRAILING_SEMICOLON_RX = /\s*;\s*\Z/.freeze
+    TRAILING_SEMICOLON_RX = /(?<!\\)((?:\\\\)*)\s*;\s*\Z/.freeze
 
     DIMENSIONS = [
       ['margin', %w[margin-top margin-right margin-bottom margin-left]],
@@ -38,6 +39,11 @@ module CssParser
     SEMICOLON = ';'.freeze
     LPAREN = '('.freeze
     RPAREN = ')'.freeze
+    DECLARATION_BLOCK_END = {LPAREN => RPAREN, '[' => ']'}.freeze
+    DECLARATION_QUOTES = ['"', "'"].freeze
+    CSS_NEWLINES = ["\r", "\n", "\f"].freeze
+    DECLARATION_COMPLEX_RX = %r{["'\\(\[]|/\*}.freeze
+    DECLARATION_TOKEN_RX = %r{["'\\()\[\];\r\n\f]|/\*}.freeze
     IMPORTANT = '!important'.freeze
     class Declarations
       EMPTY_DECLARATIONS = {}.freeze
@@ -55,7 +61,7 @@ module CssParser
           # sub and strip always return a copy, and the caller's string must not be mutated:
           # only copy when there is something to remove, so a clean value allocates nothing
           value = value.to_s
-          value = value.sub(TRAILING_SEMICOLON_RX, '') if value.match?(TRAILING_SEMICOLON_RX)
+          value = value.sub(TRAILING_SEMICOLON_RX, '\1') if value.match?(TRAILING_SEMICOLON_RX)
           self.important = value.match?(CssParser::IMPORTANT_IN_PROPERTY_RX)
           value = value.sub(CssParser::IMPORTANT_IN_PROPERTY_RX, '') if important
           value = value.strip if value.match?(SURROUNDING_WHITESPACE_RX)
@@ -667,16 +673,7 @@ module CssParser
 
       return unless block
 
-      continuation = nil
-      block.split(SEMICOLON) do |decs|
-        decs = (continuation ? "#{continuation};#{decs}" : decs)
-        if unmatched_open_parenthesis?(decs)
-          # Semicolon happened within parenthesis, so it is a part of the value
-          # the rest of the value is in the next segment
-          continuation = decs
-          next
-        end
-
+      each_declaration_fragment(block) do |decs|
         next unless (colon = decs.index(COLON))
 
         property = decs[0, colon]
@@ -687,12 +684,44 @@ module CssParser
         next if property.empty? || value.empty? || value.casecmp(IMPORTANT).zero?
 
         add_declaration!(property, value.freeze)
-        continuation = nil
       end
     end
 
-    def unmatched_open_parenthesis?(declarations)
-      (lparen_index = declarations.index(LPAREN)) && !declarations.index(RPAREN, lparen_index)
+    def each_declaration_fragment(block, &consume)
+      unless DECLARATION_COMPLEX_RX.match?(block)
+        block.split(SEMICOLON, &consume)
+        return
+      end
+
+      scanner = StringScanner.new(block)
+      start = 0
+      quote = nil
+      block_ends = []
+      while scanner.skip_until(DECLARATION_TOKEN_RX)
+        token = scanner.matched
+        if token == '\\'
+          scanner.skip(/\r\n|./m)
+        elsif quote
+          quote = nil if token == quote || CSS_NEWLINES.include?(token)
+        elsif DECLARATION_QUOTES.include?(token)
+          quote = token
+        elsif token == '/*'
+          scanner.skip_until(%r{\*/}) || scanner.terminate
+        elsif (block_end = DECLARATION_BLOCK_END[token])
+          block_ends << block_end
+        elsif token == block_ends.last
+          block_ends.pop
+        elsif token == SEMICOLON && block_ends.empty?
+          yield block.byteslice(start, scanner.pos - start - 1)
+          start = scanner.pos
+        end
+      end
+
+      # Keep the existing recovery for a final value with a closed function
+      # followed by an unclosed one, leaving shorthand parsing to handle it.
+      fragment = block.byteslice(start..)
+      opening = fragment.index(LPAREN)
+      yield fragment if block_ends.empty? || (opening && fragment.index(RPAREN, opening))
     end
 
     #--
