@@ -665,52 +665,35 @@ module CssParser
 
     # Remove CSS comments without treating comment markers in strings as comments.
     def strip_css_comments(css, options)
-      return css unless css.include?('/*')
+      last_marker = css.byterindex('/*')
+      return css unless last_marker
 
       scanner = StringScanner.new(css)
       result = +''
       quote = nil
+      start = 0
 
-      until scanner.eos?
-        plain = if quote == '"'
-                  scanner.scan(/[^\\"\n\r\f]+/)
-                elsif quote == "'"
-                  scanner.scan(/[^\\'\n\r\f]+/)
-                else
-                  scanner.scan(%r{[^\\"'/]+})
-                end
-        if plain
-          result << plain
-          next
-        end
-
-        if !quote && scanner.peek(2) == '/*'
-          comment = scanner.scan_until(%r{\*/})
-          unless comment
-            result << scanner.rest
-            break
-          end
-          result << (' ' * comment.length) if options[:capture_offsets]
-          next
-        end
-
-        char = scanner.getch
-        result << char
-        if char == '\\'
-          unless scanner.eos?
-            escaped = scanner.getch
-            result << escaped
-            result << scanner.getch if quote && escaped == "\r" && scanner.peek(1) == "\n"
-          end
+      while scanner.pos <= last_marker && scanner.skip_until(quote ? /["'\\\n\r\f]/ : %r{/\*|["'\\]})
+        token = scanner.matched
+        if token == '\\'
+          scanner.skip(/\r\n|./m)
         elsif quote
-          quote = nil if char == quote || "\n\r\f".include?(char)
+          quote = nil if token == quote || "\n\r\f".include?(token)
+        elsif token == '/*'
+          comment_start = scanner.pos - 2
+          scanner.pos = comment_start
+          break unless scanner.skip_until(%r{\*/})
+
+          result << css.byteslice(start, comment_start - start)
+          result << (' ' * css.byteslice(comment_start, scanner.pos - comment_start).length) if options[:capture_offsets]
+          start = scanner.pos
         else
-          case char
-          when '"', "'" then quote = char
-          end
+          quote = token
         end
       end
-      result
+      return css if start.zero?
+
+      result << css.byteslice(start..)
     end
 
     # Strip comments and clean up blank lines from a block of CSS.
