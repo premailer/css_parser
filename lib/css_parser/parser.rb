@@ -395,10 +395,9 @@ module CssParser
         token = scanner.scan(RULESET_TOKENIZER_RX)
         end_offset = scanner.pos
 
-        if token == quote
-          quote = nil
-        elsif quote.nil? && /\A['"]\z/.match?(token)
-          quote = token
+        case token
+        when '"', "'"
+          quote = quote == token ? nil : (quote || token)
         end
 
         if in_declarations > 0
