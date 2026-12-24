@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix quadratic parsing of declarations with an open parenthesis and many semicolons (CVE-2026-152881)
 
 ### Version 3.6.0
 * Speedup matching by skiping unused specificity in find_by_selector, to_s and to_h
