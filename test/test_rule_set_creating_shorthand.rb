@@ -85,6 +85,20 @@ class RuleSetCreatingShorthandTests < Minitest::Test
     assert_equal '#bada55 #000000 #ffffff #ff0000;', combined['border-color']
   end
 
+  def test_combining_important_borders_into_shorthand
+    combined = create_shorthand(
+      'border-width' => '1px !important', 'border-style' => 'solid !important', 'border-color' => 'red !important'
+    )
+    assert_equal '1px solid red !important;', combined['border']
+
+    combined = create_shorthand(
+      'border-width' => '1px', 'border-style' => 'solid', 'border-color' => 'red !important'
+    )
+    assert_equal '', combined['border']
+    assert_equal '1px;', combined['border-width']
+    assert_equal 'red !important;', combined['border-color']
+  end
+
   # Dimensions shorthand
   def test_combining_dimensions_into_shorthand
     properties = {
@@ -119,6 +133,31 @@ class RuleSetCreatingShorthandTests < Minitest::Test
     assert_equal('0 auto;', rs['margin'])
   end
 
+  def test_combining_important_dimensions_into_shorthand
+    properties = {
+      'margin-top' => '0 !important', 'margin-right' => 'auto !important',
+      'margin-bottom' => '0 !important', 'margin-left' => 'auto !important'
+    }
+
+    combined = create_shorthand(properties)
+
+    assert_equal('0 auto !important;', combined['margin'])
+    assert_properties_are_deleted(combined, properties)
+  end
+
+  def test_not_combining_dimensions_with_different_importance
+    properties = {
+      'margin-top' => '1px', 'margin-right' => '1px',
+      'margin-bottom' => '1px !important', 'margin-left' => '1px'
+    }
+
+    combined = create_shorthand(properties)
+
+    assert_equal('', combined['margin'])
+    assert_equal('1px;', combined['margin-top'])
+    assert_equal('1px !important;', combined['margin-bottom'])
+  end
+
   # Font shorthand
   def test_combining_font_into_shorthand
     # should combine if all font properties are present
@@ -138,6 +177,32 @@ class RuleSetCreatingShorthandTests < Minitest::Test
     properties.delete('font-weight')
     combined = create_shorthand(properties)
     assert_equal '', combined['font']
+  end
+
+  def test_combining_important_font_into_shorthand
+    properties = {
+      'font-weight' => 'bold !important', 'font-size' => '12px !important',
+      'font-family' => 'sans-serif !important', 'line-height' => '18px !important',
+      'font-style' => 'normal !important', 'font-variant' => 'normal !important'
+    }
+
+    combined = create_shorthand(properties)
+
+    assert_equal('bold 12px/18px sans-serif !important;', combined['font'])
+    assert_properties_are_deleted(combined, properties)
+  end
+
+  def test_not_combining_font_with_different_importance
+    properties = {
+      'font-weight' => 'bold', 'font-size' => '12px',
+      'font-family' => 'sans-serif', 'line-height' => '18px !important',
+      'font-style' => 'normal', 'font-variant' => 'normal'
+    }
+
+    combined = create_shorthand(properties)
+
+    assert_equal('', combined['font'])
+    assert_equal('18px !important;', combined['line-height'])
   end
 
   # Background shorthand

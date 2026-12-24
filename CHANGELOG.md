@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix `CssParser.merge` and `RuleSet#create_shorthand!` dropping `!important` from `margin`, `padding`, `border` and `font` (e.g. `margin: 0 !important` became `margin: 0`)
 
 ### Version 3.6.0
 * Speedup matching by skiping unused specificity in find_by_selector, to_s and to_h
