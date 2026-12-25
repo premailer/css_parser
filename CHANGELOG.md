@@ -1,6 +1,8 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+
+### Version 3.7.0
 * Fix exponential backtracking of `RE_STRING` on unclosed quoted strings (GHSA-2pj9-fq5m-29hg)
 * Fix quadratic parsing of declarations with an open parenthesis and many semicolons (CVE-2026-152881)
 * Fix `@import` containment in `base_dir` being bypassable via symlinks pointing outside of the import root (GHSA-hf2p-p54j-m3gq)
