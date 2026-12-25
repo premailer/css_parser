@@ -14,9 +14,12 @@ module CssParser
   RE_IDENT = Regexp.new("[-]?([_a-z]|#{RE_NON_ASCII}|#{RE_ESCAPE})([_a-z0-9-]|#{RE_NON_ASCII}|#{RE_ESCAPE})*", Regexp::IGNORECASE | Regexp::NOENCODING)
 
   # General strings
-  RE_STRING1 = /("(.[^\n\r\f"]*|\\#{RE_NL}|#{RE_ESCAPE})*")/.freeze
-  RE_STRING2 = /('(.[^\n\r\f']*|\\#{RE_NL}|#{RE_ESCAPE})*')/.freeze
-  RE_STRING = Regexp.union(RE_STRING1, RE_STRING2)
+  # Quoted string, each character can only match in one way to avoid exponential backtracking on unclosed strings
+  # GHSA-2pj9-fq5m-29hg. An escape is a backslash plus any single char, except CRLF which is one line break
+  # and must be consumed together (CSS line continuation), otherwise the LF ends the string early.
+  RE_STRING = Regexp.union(
+    *["'", '"'].map { |q| /#{q}(?:[^#{q}\\\n\r\f]|\\(?:\r\n|.))*#{q}/m }
+  )
 
   RE_INHERIT = regex_possible_values 'inherit'
 
