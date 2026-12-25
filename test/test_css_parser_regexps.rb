@@ -23,6 +23,16 @@ class CssParserRegexpTests < Minitest::Test
     assert_equal "\"url\\.'p'ng\"", test_string.match(CssParser::RE_STRING).to_s
   end
 
+  def test_string_crlf_line_continuation
+    str = "\"a\\\r\nb\""
+    assert_equal str, str.match(CssParser::RE_STRING).to_s
+  end
+
+  def test_string_unclosed_does_not_backtrack
+    assert_nil "\"#{'a' * 100_000}".match(CssParser::RE_STRING)
+    assert_nil "'#{'a' * 100_000}".match(CssParser::RE_STRING)
+  end
+
   def test_box_model_units
     %w[auto inherit 80px 90pt 80pc 80rem 80vh 70vm 60vw 1vmin 2vmax 0 2em 3ex 1cm 100mm 2in 120%].each do |str|
       assert_match(CssParser::BOX_MODEL_UNITS_RX, str)
