@@ -667,14 +667,22 @@ module CssParser
 
       return unless block
 
-      continuation = nil
-      block.split(SEMICOLON) do |decs|
-        decs = (continuation ? "#{continuation};#{decs}" : decs)
-        if unmatched_open_parenthesis?(decs)
+      pending = nil
+      block.split(SEMICOLON) do |segment|
+        if pending
+          # append in place and only scan the new segment, to stay linear
+          pending << SEMICOLON << segment
+          next unless segment.include?(RPAREN)
+
+          decs = pending
+          pending = nil
+        elsif unmatched_open_parenthesis?(segment)
           # Semicolon happened within parenthesis, so it is a part of the value
           # the rest of the value is in the next segment
-          continuation = decs
+          pending = segment.dup
           next
+        else
+          decs = segment
         end
 
         next unless (colon = decs.index(COLON))
@@ -687,7 +695,6 @@ module CssParser
         next if property.empty? || value.empty? || value.casecmp(IMPORTANT).zero?
 
         add_declaration!(property, value.freeze)
-        continuation = nil
       end
     end
 
