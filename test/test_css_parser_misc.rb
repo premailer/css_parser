@@ -167,6 +167,11 @@ class CssParserTests < Minitest::Test
 
     # other tests
     assert_equal 11, CssParser.calculate_specificity('h1[id|=123]')
+
+    # "#" and "." in a quoted attribute value are not IDs or classes
+    assert_equal 11, CssParser.calculate_specificity('a[href="#top"]')
+    assert_equal 11, CssParser.calculate_specificity("a[title='a.b']")
+    assert_equal 111, CssParser.calculate_specificity('#nav a[href^="#"]')
   end
 
   def test_converting_uris
