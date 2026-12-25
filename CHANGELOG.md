@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Preserve CSS comment markers inside quoted strings while stripping actual comments.
 
 ### Version 3.8.0
 * Fix `CssParser.merge` and `RuleSet#create_shorthand!` dropping `!important` from `margin`, `padding`, `border` and `font` (e.g. `margin: 0 !important` became `margin: 0`)

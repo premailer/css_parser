@@ -666,13 +666,46 @@ module CssParser
       css.gsub(regex, '')
     end
 
+    # Remove CSS comments without treating comment markers in strings as comments.
+    def strip_css_comments(css, options)
+      last_marker = css.byterindex('/*')
+      return css unless last_marker
+
+      scanner = StringScanner.new(css)
+      result = +''
+      quote = nil
+      start = 0
+
+      while scanner.pos <= last_marker && scanner.skip_until(quote ? /["'\\\n\r\f]/ : %r{/\*|["'\\]})
+        token = scanner.matched
+        if token == '\\'
+          scanner.skip(/\r\n|./m)
+        elsif quote
+          quote = nil if token == quote || "\n\r\f".include?(token)
+        elsif token == '/*'
+          comment_start = scanner.pos - 2
+          scanner.pos = comment_start
+          break unless scanner.skip_until(%r{\*/})
+
+          result << css.byteslice(start, comment_start - start)
+          result << (' ' * css.byteslice(comment_start, scanner.pos - comment_start).length) if options[:capture_offsets]
+          start = scanner.pos
+        else
+          quote = token
+        end
+      end
+      return css if start.zero?
+
+      result << css.byteslice(start..)
+    end
+
     # Strip comments and clean up blank lines from a block of CSS.
     #
     # Returns a string.
     def cleanup_block(block, options = {}) # :nodoc:
       # Strip CSS comments
       utf8_block = block.encode('UTF-8', 'UTF-8', invalid: :replace, undef: :replace, replace: ' ')
-      utf8_block = ignore_pattern(utf8_block, STRIP_CSS_COMMENTS_RX, options)
+      utf8_block = strip_css_comments(utf8_block, options)
 
       # Strip HTML comments - they shouldn't really be in here but
       # some people are just crazy...
