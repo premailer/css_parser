@@ -572,9 +572,11 @@ module CssParser
     #
     # TODO: this is extremely similar to create_background_shorthand! and should be combined
     def create_border_shorthand! # :nodoc:
+      return unless combinable?(BORDER_STYLE_PROPERTIES)
+
+      important = declarations['border-width'].important
       values = BORDER_STYLE_PROPERTIES.filter_map do |property|
-        next unless (declaration = declarations[property])
-        next if declaration.important
+        declaration = declarations[property]
         # can't merge if any value contains a space (i.e. has multiple values)
         # we temporarily remove any spaces after commas for the check (inside rgba, etc...)
         next if /\s/.match?(declaration.value.gsub(/,\s/, ',').strip)
@@ -588,7 +590,7 @@ module CssParser
         declarations.delete(property)
       end
 
-      declarations['border'] = values.join(' ')
+      declarations['border'] = Declarations::Value.new(values.join(' '), important: important)
     end
 
     # Looks for long format CSS dimensional properties (margin, padding, border-color, border-style and border-width)
@@ -598,13 +600,14 @@ module CssParser
 
       DIMENSIONS.each do |property, dimensions|
         # All four dimensions must be present
-        next unless dimensions.all? { |dimension| declarations.key?(dimension) }
+        next unless combinable?(dimensions)
 
+        important = declarations[dimensions.first].important
         top, right, bottom, left = dimensions.map { |dimension| declarations[dimension].value }
         values = {top: top, right: right, bottom: bottom, left: left}
 
         new_value = values.values_at(*compute_dimensions_shorthand(values)).join(' ').strip
-        declarations[property] = new_value unless new_value.empty?
+        declarations[property] = Declarations::Value.new(new_value, important: important) unless new_value.empty?
 
         # Delete the longhand values
         dimensions.each { |d| declarations.delete(d) }
@@ -615,8 +618,9 @@ module CssParser
     # tries to convert them into a shorthand CSS <tt>font</tt> property.  All
     # font properties must be present in order to create a shorthand declaration.
     def create_font_shorthand! # :nodoc:
-      return unless FONT_STYLE_PROPERTIES.all? { |prop| declarations.key?(prop) }
+      return unless combinable?(FONT_STYLE_PROPERTIES)
 
+      important = declarations['font-size'].important
       new_value = +''
       ['font-style', 'font-variant', 'font-weight'].each do |property|
         unless declarations[property].value == 'normal'
@@ -632,7 +636,7 @@ module CssParser
 
       new_value << ' ' << declarations['font-family'].value
 
-      declarations['font'] = new_value.gsub(/\s+/, ' ')
+      declarations['font'] = Declarations::Value.new(new_value.gsub(/\s+/, ' '), important: important)
 
       FONT_STYLE_PROPERTIES.each { |prop| declarations.delete(prop) }
     end
@@ -648,6 +652,15 @@ module CssParser
   private
 
     attr_accessor :declarations
+
+    # All properties must be present, and a shorthand is !important for all of them or for none
+    def combinable?(properties)
+      return false unless (first = declarations[properties.first])
+
+      properties.all? do |property|
+        (declaration = declarations[property]) && declaration.important == first.important
+      end
+    end
 
     def compute_dimensions_shorthand(values)
       # All four sides are equal, returning single value

@@ -138,4 +138,11 @@ class MergingTests < Minitest::Test
     merged = CssParser.merge(rs1, rs2)
     assert_equal 'black !important;', merged['background-color']
   end
+
+  def test_merging_dimensions_important
+    rs1 = RuleSet.new(block: 'margin: 0 !important;')
+    rs2 = RuleSet.new(block: 'margin: 5px; color: red;')
+    merged = CssParser.merge(rs1, rs2)
+    assert_equal '0 !important;', merged['margin']
+  end
 end
