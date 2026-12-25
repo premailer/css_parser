@@ -566,7 +566,7 @@ module CssParser
     # from an @import rule in parsed CSS rather than from the caller. Such
     # a path is attacker-influenced, so it is contained within the import
     # root (+import_root+, the top-level +base_dir+): absolute paths and
-    # `..` traversal that escape the root are refused (raising
+    # `..` traversal and symlinks that escape the root are refused (raising
     # RemoteFileError when io_exceptions are on, otherwise a silent no-op).
     # Direct callers (the default, +from_import: false+) are unaffected --
     # load_file! remains the explicit, trusted local-file API and may load
@@ -599,7 +599,10 @@ module CssParser
       # untouched and still permitting `..` that stays within the root.
       if opts[:from_import] && (opts[:import_root] || opts[:base_dir])
         root = File.expand_path((opts[:import_root] || opts[:base_dir]).to_s)
-        unless file_name == root || file_name.start_with?(root + File::SEPARATOR)
+        # Resolve symlinks so a link inside the root can't point outside of it
+        real_root = File.exist?(root) ? File.realpath(root) : root
+        real_file = File.exist?(file_name) ? File.realpath(file_name) : file_name
+        unless real_file == real_root || real_file.start_with?(real_root + File::SEPARATOR)
           raise RemoteFileError, file_name if @options[:io_exceptions]
 
           return
