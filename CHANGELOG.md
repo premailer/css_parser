@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix exponential backtracking of `RE_STRING` on unclosed quoted strings (GHSA-2pj9-fq5m-29hg)
 
 ### Version 3.6.0
 * Speedup matching by skiping unused specificity in find_by_selector, to_s and to_h
