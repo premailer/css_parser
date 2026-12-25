@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix `CssParser.calculate_specificity` counting a `#` or `.` in a quoted attribute value as an ID or a class (e.g. `a[href="#top"]` got 111 instead of 11)
 
 ### Version 3.8.0
 * Fix `CssParser.merge` and `RuleSet#create_shorthand!` dropping `!important` from `margin`, `padding`, `border` and `font` (e.g. `margin: 0 !important` became `margin: 0`)
