@@ -87,6 +87,43 @@ class CssParserImportLfiTests < Minitest::Test
     end
   end
 
+  def test_at_import_symlinked_file_escaping_root_is_refused
+    with_tree do |root, secret|
+      File.symlink(secret, File.join(root, 'link.css'))
+      assert_raises(CssParser::RemoteFileError) do
+        @cp.add_block!(%(@import "link.css";), base_dir: root)
+      end
+      refute_includes @cp.to_s, 'TOP_SECRET'
+    end
+  end
+
+  def test_at_import_symlinked_dir_escaping_root_is_refused
+    with_tree do |root, secret|
+      File.symlink(File.dirname(secret), File.join(root, 'linkdir'))
+      assert_raises(CssParser::RemoteFileError) do
+        @cp.add_block!(%(@import "linkdir/secret.css";), base_dir: root)
+      end
+      refute_includes @cp.to_s, 'TOP_SECRET'
+    end
+  end
+
+  def test_at_import_symlink_within_root_still_loads
+    with_tree do |root, _secret|
+      File.symlink(File.join(root, 'main.css'), File.join(root, 'link.css'))
+      @cp.add_block!(%(@import "link.css";), base_dir: root)
+      assert_equal 'color: lime;', @cp.find_by_selector('div').join(' ')
+    end
+  end
+
+  def test_at_import_with_symlinked_root_still_loads
+    with_tree do |root, _secret|
+      link = "#{root}-link"
+      File.symlink(root, link)
+      @cp.add_block!(%(@import "main.css";), base_dir: link)
+      assert_equal 'color: lime;', @cp.find_by_selector('div').join(' ')
+    end
+  end
+
   # ---- (2) Legitimate in-root imports still load ----
 
   def test_import_within_base_dir_still_loads
