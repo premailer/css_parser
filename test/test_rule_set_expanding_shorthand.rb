@@ -186,10 +186,15 @@ class RuleSetExpandingShorthandTests < Minitest::Test
       assert_equal("30% -0.15#{unit}", declarations['background-position'])
     end
 
-    ['left', 'center', 'right', 'top', 'bottom', 'inherit'].each do |position|
+    ['left', 'center', 'right', 'top', 'bottom', 'inherit', '0 -20px', '10px 0', '0 0', '1.5rem 2vw'].each do |position|
       shorthand = "background: url('chess.png') #000fff #{position} no-repeat fixed;"
       declarations = expand_declarations(shorthand)
       assert_equal(position, declarations['background-position'])
+    end
+
+    # a 0 that belongs to a colour is not a position
+    ['rgb(0 0 0)', '#0008', '#00000080'].each do |colour|
+      refute_includes(expand_declarations("background: #{colour};"), 'background-position')
     end
   end
 
@@ -200,7 +205,7 @@ class RuleSetExpandingShorthandTests < Minitest::Test
       assert_equal("-0.15#{unit} auto", declarations['background-size'])
     end
 
-    ['cover', 'contain', 'auto', 'initial', 'inherit'].each do |size|
+    ['cover', 'contain', 'auto', 'initial', 'inherit', '2rem', '0 5vmin'].each do |size|
       shorthand = "background: url('chess.png') #000fff 0% 50% / #{size} no-repeat fixed;"
       declarations = expand_declarations(shorthand)
       assert_equal(size, declarations['background-size'])
