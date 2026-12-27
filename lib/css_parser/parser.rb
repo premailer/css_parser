@@ -466,7 +466,8 @@ module CssParser
             when '('
               current_media_query << token
             when ')'
-              current_media_query.sub!(/ ?$/, token)
+              current_media_query.chomp!(' ')
+              current_media_query << token
             else
               current_media_query << token << ' '
             end
