@@ -23,3 +23,21 @@ module AllocationCounting
     GC.enable
   end
 end
+
+module NetworkRetry
+  # Retries a block that talks to a real external host, since those fail intermittently on CI
+  def with_network_retries(attempts: 3)
+    tries = 0
+    begin
+      tries += 1
+      yield
+    rescue CssParser::RemoteFileError
+      raise if tries >= attempts
+
+      sleep tries
+      retry
+    end
+  end
+end
+
+Minitest::Test.include NetworkRetry

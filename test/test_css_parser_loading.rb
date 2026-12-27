@@ -86,7 +86,7 @@ class CssParserLoadingTests < Minitest::Test
 
   # http://github.com/premailer/css_parser/issues#issue/4
   def test_loading_a_remote_file_over_ssl
-    @cp.load_uri!("https://dialect.ca/inc/screen.css")
+    with_network_retries { @cp.load_uri!("https://dialect.ca/inc/screen.css") }
     assert_includes(@cp.find_by_selector('body').join(' '), "margin: 0;")
   end
 
