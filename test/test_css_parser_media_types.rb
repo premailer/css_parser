@@ -11,6 +11,18 @@ class CssParserMediaTypesTests < Minitest::Test
     @cp = Parser.new
   end
 
+  def test_many_closing_parentheses_in_media_query_parse_in_linear_time
+    start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    @cp.add_block!("@media #{')' * 40_000}")
+    elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
+    assert_operator elapsed, :<, 2 # was ~20s when quadratic
+  end
+
+  def test_closing_parenthesis_removes_preceding_space
+    @cp.add_block!("@media screen and (width) , print { p { color: red; } }")
+    assert_equal ["print", "screen and (width)"], @cp.rules_by_media_query.keys.map(&:to_s).sort
+  end
+
   def test_that_media_types_dont_include_all
     @cp.add_block!(<<-CSS)
       @media handheld {
