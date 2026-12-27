@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Limit remote stylesheets to 5 MiB after decompression, raising `RemoteFileError` when exceeded (GHSA-7rpm-64v2-9pw9)
 
 ### Version 3.8.0
 * Fix `CssParser.merge` and `RuleSet#create_shorthand!` dropping `!important` from `margin`, `padding`, `border` and `font` (e.g. `margin: 0 !important` became `margin: 0`)

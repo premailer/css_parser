@@ -35,6 +35,9 @@ module CssParser
 
     MAX_REDIRECTS = 3
 
+    # Maximum size of a remote stylesheet after decompression
+    MAX_REMOTE_BYTES = 5 * 1024 * 1024
+
     # Schemes accepted by `read_remote_file`. `file://` is intentionally
     # NOT in this list — local files are handled directly by `load_uri!`
     # and `load_file!`. Keeping `file://` out of the remote read path
@@ -756,7 +759,7 @@ module CssParser
                   scheme_whitelist: REMOTE_ALLOWED_SCHEMES,
                   max_redirects: MAX_REDIRECTS,
                   headers: {'User-Agent' => @options[:user_agent]}
-                )
+                ) { |r| read_capped_body(r) }
               end
 
         if res.code.to_i >= 400
@@ -828,7 +831,8 @@ module CssParser
       http = Net::HTTP.new(uri.host, uri.port || uri.default_port)
       http.use_ssl = (uri.scheme == 'https')
 
-      res = http.get(uri.request_uri, {'User-Agent' => @options[:user_agent]})
+      req = Net::HTTP::Get.new(uri.request_uri, {'User-Agent' => @options[:user_agent]})
+      res = http.start { |h| h.request(req) { |r| read_capped_body(r) } }
 
       if res.code.to_i >= 300 && res.code.to_i < 400 && res['Location']
         redirect_uri = Addressable::URI.parse(Addressable::URI.escape(res['Location']))
@@ -836,6 +840,17 @@ module CssParser
       end
 
       res
+    end
+
+    # Reads the (inflated) body in chunks and raises once it passes MAX_REMOTE_BYTES,
+    # so a small compressed response cannot exhaust memory.
+    def read_capped_body(res) # :nodoc:
+      body = +''
+      res.read_body do |chunk|
+        body << chunk
+        raise RemoteFileError, 'stylesheet too large' if body.bytesize > MAX_REMOTE_BYTES
+      end
+      res.body = body
     end
 
   private
