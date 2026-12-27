@@ -29,6 +29,9 @@ class RuleSetExpandingShorthandTests < Minitest::Test
     assert_equal 'rgba(0,0,0,.1)', declarations['border-bottom-color']
     assert_equal 'rgba(0,0,0,.1)', declarations['border-left-color']
 
+    declarations = expand_declarations('border-left: solid #000 1px')
+    assert_equal({'border-left-width' => '1px', 'border-left-color' => '#000', 'border-left-style' => 'solid'}, declarations)
+
     declarations = expand_declarations('border-color: red hsla(255, 0, 0, 5) rgb(2% ,2%,2%)')
     assert_equal 'red', declarations['border-top-color']
     assert_equal 'rgb(2%,2%,2%)', declarations['border-bottom-color']
