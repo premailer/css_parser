@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix `expand_shorthand!` and `CssParser.merge` changing the meaning of `font`: sizes without a leading zero (`.9rem` became `9rem`), spaces before the slash (`12px / 1.5 Arial` became `font-family: 1.5, Arial`), unquoted families with spaces, `inherit`; a `font` without equivalent longhand declarations (e.g. `caption`) is kept
 ### Version 3.9.0
 * Fix quadratic parsing of `@media` preludes with many `)` (GHSA-2vfj-fhgw-27g2)
 * Limit remote stylesheets to 5 MiB after decompression, raising `RemoteFileError` when exceeded (GHSA-7rpm-64v2-9pw9)
