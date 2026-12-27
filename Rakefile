@@ -6,6 +6,9 @@ require 'rake/testtask'
 require 'rubocop/rake_task'
 require 'bump/tasks'
 
+# move CHANGELOG.md "Unreleased" entries under the new version heading on bump
+Bump.changelog = true
+
 task default: [:rubocop, :test]
 
 Rake::TestTask.new do |test|
