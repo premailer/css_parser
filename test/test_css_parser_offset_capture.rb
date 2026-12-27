@@ -30,7 +30,7 @@ class CssParserOffsetCaptureTests < Minitest::Test
   # http://github.com/premailer/css_parser/issues#issue/4
   def test_capturing_offsets_from_remote_file
     # TODO: test SSL locally
-    @cp.load_uri!("https://dialect.ca/inc/screen.css", capture_offsets: true)
+    with_network_retries { @cp.load_uri!("https://dialect.ca/inc/screen.css", capture_offsets: true) }
 
     # there are a lot of rules in this file, but check some rule offsets
     rules = @cp.find_rule_sets(['#container', '#name_case_converter textarea'])

@@ -31,6 +31,15 @@ class CssParserLoadingTests < Minitest::Test
         response['Location'] = '/simple.css'
         raise WEBrick::HTTPStatus::TemporaryRedirect
       end
+      s.mount_proc('/too-large.css') do |_request, response|
+        response['Content-Type'] = 'text/css'
+        response.body = 'a' * (CssParser::Parser::MAX_REMOTE_BYTES + 1)
+      end
+      s.mount_proc('/too-large-gzip.css') do |_request, response|
+        response['Content-Type'] = 'text/css'
+        response['Content-Encoding'] = 'gzip'
+        response.body = Zlib.gzip('a' * (CssParser::Parser::MAX_REMOTE_BYTES + 1))
+      end
       @port = s.config[:Port]
       begin
         s.start
@@ -77,7 +86,7 @@ class CssParserLoadingTests < Minitest::Test
 
   # http://github.com/premailer/css_parser/issues#issue/4
   def test_loading_a_remote_file_over_ssl
-    @cp.load_uri!("https://dialect.ca/inc/screen.css")
+    with_network_retries { @cp.load_uri!("https://dialect.ca/inc/screen.css") }
     assert_includes(@cp.find_by_selector('body').join(' '), "margin: 0;")
   end
 
@@ -209,5 +218,20 @@ class CssParserLoadingTests < Minitest::Test
     cp_without_exceptions = Parser.new(io_exceptions: false, allow_local_network: true)
 
     cp_without_exceptions.load_uri!("#{@uri_base}/no-exist.xyz")
+  end
+
+  def test_remote_file_over_size_limit_raises
+    ['too-large.css', 'too-large-gzip.css'].each do |file|
+      err = assert_raises(RemoteFileError) { @cp.load_uri!("#{@uri_base}/#{file}") }
+      assert_includes err.message, file
+    end
+  end
+
+  def test_remote_file_over_size_limit_is_ignored_without_io_exceptions
+    cp = Parser.new(io_exceptions: false, allow_local_network: true)
+
+    cp.load_uri!("#{@uri_base}/too-large.css")
+
+    assert_equal 0, cp.rules_by_media_query.values.flatten.size
   end
 end

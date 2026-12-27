@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Limit remote stylesheets to 5 MiB after decompression, raising `RemoteFileError` when exceeded (GHSA-7rpm-64v2-9pw9)
 * Fix `CssParser.calculate_specificity` counting a `#` or `.` in a quoted attribute value as an ID or a class (e.g. `a[href="#top"]` got 111 instead of 11)
 * Fix `expand_shorthand!` dropping `0` and lengths in `rem`, `vw`, `vh`, `vmin` and `vmax` from the position and size of a `background` (e.g. `url(a.png) 0 -20px` became `background-position: -20px`)
 
