@@ -107,6 +107,9 @@ module CssParser
   # Thanks to Rafael Salazar and Nick Fitzsimons on the css-discuss list for their help.
   #++
   def self.calculate_specificity(selector)
+    # A "#" or "." in a quoted attribute value is not an ID or a class
+    selector = selector.gsub(/"[^"]*"|'[^']*'/, '""')
+
     a = 0
     b = selector.count('#')
     c = selector.scan(NON_ID_ATTRIBUTES_AND_PSEUDO_CLASSES_RX_NC).length
