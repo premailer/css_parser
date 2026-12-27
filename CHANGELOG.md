@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+### Version 3.9.0
 * Fix quadratic parsing of `@media` preludes with many `)` (GHSA-2vfj-fhgw-27g2)
 * Limit remote stylesheets to 5 MiB after decompression, raising `RemoteFileError` when exceeded (GHSA-7rpm-64v2-9pw9)
 * Fix `CssParser.calculate_specificity` counting a `#` or `.` in a quoted attribute value as an ID or a class (e.g. `a[href="#top"]` got 111 instead of 11)
