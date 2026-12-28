@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix `expand_shorthand!` dropping 4 and 8 digit hex colors with alpha (e.g. `#ffffff80`) from `background` and `border`
 ### Version 3.9.0
 * Fix quadratic parsing of `@media` preludes with many `)` (GHSA-2vfj-fhgw-27g2)
 * Limit remote stylesheets to 5 MiB after decompression, raising `RemoteFileError` when exceeded (GHSA-7rpm-64v2-9pw9)

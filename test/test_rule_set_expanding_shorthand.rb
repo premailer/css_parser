@@ -225,6 +225,13 @@ class RuleSetExpandingShorthandTests < Minitest::Test
     end
   end
 
+  def test_getting_hex_colour_with_alpha_from_shorthand
+    ['#fff8', '#FFFFFF80'].each do |colour|
+      assert_equal(colour, expand_declarations("background: #{colour} url('chess.png');")['background-color'])
+      assert_equal(colour, expand_declarations("border: 1px solid #{colour};")['border-top-color'])
+    end
+  end
+
   def test_getting_background_attachment_from_shorthand
     ['scroll', 'fixed', 'inherit'].each do |attachment|
       shorthand = "background:#0f0f0f url('chess.png') center repeat #{attachment};"
