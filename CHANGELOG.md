@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix expanding `list-style` when the image file name contains a keyword (e.g. `url(circle.png)` became `list-style-type: circle` and `url(.png)`)
 ### Version 3.9.0
 * Fix quadratic parsing of `@media` preludes with many `)` (GHSA-2vfj-fhgw-27g2)
 * Limit remote stylesheets to 5 MiB after decompression, raising `RemoteFileError` when exceeded (GHSA-7rpm-64v2-9pw9)
