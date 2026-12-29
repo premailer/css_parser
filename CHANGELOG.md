@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+### Version 3.10.0
 * Fix expanding `list-style` when the image file name contains a keyword (e.g. `url(circle.png)` became `list-style-type: circle` and `url(.png)`)
 * Fix `expand_shorthand!` dropping 4 and 8 digit hex colors with alpha (e.g. `#ffffff80`) from `background` and `border`
 * Fix `expand_shorthand!` taking a `0` at the end of a colour for the width of a `border` (e.g. `border: solid #000 1px` became `border-width: 0` without a colour)
