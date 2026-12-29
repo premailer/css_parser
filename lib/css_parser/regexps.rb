@@ -22,6 +22,7 @@ module CssParser
   )
 
   RE_INHERIT = regex_possible_values 'inherit'
+  CSS_WIDE_KEYWORDS_RX = /\A(?:inherit|initial|unset|revert|revert-layer)\z/i.freeze
 
   RE_URI = /(url\(\s*(\s*#{RE_STRING}\s*)\s*\))|(url\(\s*([!#$%&*\-~]|#{RE_NON_ASCII}|#{RE_ESCAPE})*\s*)\)/ixm.freeze
   URI_RX = /url\(("([^"]*)"|'([^']*)'|([^)]*))\)/im.freeze
@@ -63,7 +64,8 @@ module CssParser
   RE_SINGLE_BACKGROUND_SIZE = /#{RE_LENGTH_OR_PERCENTAGE}|auto|cover|contain|initial|inherit/i.freeze
   RE_BACKGROUND_POSITION = /#{RE_SINGLE_BACKGROUND_POSITION}\s+#{RE_SINGLE_BACKGROUND_POSITION}|#{RE_SINGLE_BACKGROUND_POSITION}/.freeze
   RE_BACKGROUND_SIZE = %r{\s*/\s*(#{RE_SINGLE_BACKGROUND_SIZE}\s+#{RE_SINGLE_BACKGROUND_SIZE}|#{RE_SINGLE_BACKGROUND_SIZE})}.freeze
-  FONT_UNITS_RX = /((x+-)*small|medium|larger*|auto|inherit|([0-9]+|[0-9]*\.[0-9]+)(e[mx]+|px|[cm]+m|p[tc+]|in|%)*)/i.freeze
+  # start of a font-size: a number, a keyword or a math function
+  FONT_SIZE_RX = %r{\A(?:[+.\d]|(?:(?:x{1,2}-)?small|(?:x{1,3}-)?large|medium|smaller|larger|auto)(?:/|\z)|(?:calc|min|max|clamp)\()}i.freeze
   RE_BORDER_STYLE = /(\s*^)?(none|hidden|dotted|dashed|solid|double|dot-dash|dot-dot-dash|wave|groove|ridge|inset|outset)(\s*$)?/imx.freeze
   RE_BORDER_UNITS = /(?<!\w)#{Regexp.union(BOX_MODEL_UNITS_RX, /(thin|medium|thick)/i)}/.freeze
 

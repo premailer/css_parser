@@ -11,7 +11,6 @@ module CssParser
     BACKGROUND_PROPERTIES = ['background-color', 'background-image', 'background-repeat', 'background-position', 'background-size', 'background-attachment'].freeze
     LIST_STYLE_PROPERTIES = ['list-style-type', 'list-style-position', 'list-style-image'].freeze
     FONT_STYLE_PROPERTIES = ['font-style', 'font-variant', 'font-weight', 'font-size', 'line-height', 'font-family'].freeze
-    FONT_WEIGHT_PROPERTIES = ['font-style', 'font-weight', 'font-variant'].freeze
     BORDER_STYLE_PROPERTIES = ['border-width', 'border-style', 'border-color'].freeze
     BORDER_PROPERTIES = ['border', 'border-left', 'border-right', 'border-top', 'border-bottom'].freeze
     DIMENSION_DIRECTIONS = [:top, :right, :bottom, :left].freeze
@@ -452,52 +451,17 @@ module CssParser
     def expand_font_shorthand! # :nodoc:
       return unless (declaration = declarations['font'])
 
-      # reset properties to 'normal' per http://www.w3.org/TR/CSS21/fonts.html#font-shorthand
-      font_props = {
-        'font-style' => 'normal',
-        'font-variant' => 'normal',
-        'font-weight' => 'normal',
-        'font-size' => 'normal',
-        'line-height' => 'normal'
-      }
-
-      value = declaration.value.dup
-      value.gsub!(%r{/\s+}, '/') # handle spaces between font size and height shorthand (e.g. 14px/ 16px)
-
-      in_fonts = false
-
-      matches = value.scan(/"(?:.*[^"])"|'(?:.*[^'])'|(?:\w[^ ,]+)/)
-      matches.each do |m|
-        m.strip!
-        m.gsub!(/;$/, '')
-
-        if in_fonts
-          if font_props.key?('font-family')
-            font_props['font-family'] += ", #{m}"
-          else
-            font_props['font-family'] = m
-          end
-        elsif /normal|inherit/i.match?(m)
-          FONT_WEIGHT_PROPERTIES.each do |font_prop|
-            font_props[font_prop] ||= m
-          end
-        elsif /italic|oblique/i.match?(m)
-          font_props['font-style'] = m
-        elsif /small-caps/i.match?(m)
-          font_props['font-variant'] = m
-        elsif /[1-9]00$|bold|bolder|lighter/i.match?(m)
-          font_props['font-weight'] = m
-        elsif CssParser::FONT_UNITS_RX.match?(m)
-          if m.include?('/')
-            font_props['font-size'], font_props['line-height'] = m.split('/', 2)
-          else
-            font_props['font-size'] = m
-          end
-          in_fonts = true
+      replacement =
+        if CSS_WIDE_KEYWORDS_RX.match?(declaration.value)
+          FONT_STYLE_PROPERTIES.to_h { |key| [key, declaration.value] }
+        else
+          parse_font_shorthand(declaration.value)
         end
-      end
 
-      declarations.replace_declaration!('font', font_props, preserve_importance: true)
+      # has no equivalent longhand declarations, e.g. the system font in "font: caption"
+      return unless replacement
+
+      declarations.replace_declaration!('font', replacement, preserve_importance: true)
     end
 
     # Convert shorthand list-style declarations (e.g. <tt>list-style: lower-alpha outside;</tt>)
@@ -618,9 +582,22 @@ module CssParser
     # tries to convert them into a shorthand CSS <tt>font</tt> property.  All
     # font properties must be present in order to create a shorthand declaration.
     def create_font_shorthand! # :nodoc:
+      # a font that could not be expanded has to keep its position
+      return if declarations['font']
       return unless combinable?(FONT_STYLE_PROPERTIES)
 
       important = declarations['font-size'].important
+      values = FONT_STYLE_PROPERTIES.map { |property| declarations[property].value }
+
+      # keywords like inherit are only valid as the value of the whole shorthand
+      if values.any?(CSS_WIDE_KEYWORDS_RX)
+        return if values.uniq.size > 1
+
+        FONT_STYLE_PROPERTIES.each { |prop| declarations.delete(prop) }
+        declarations['font'] = Declarations::Value.new(values.first, important: important)
+        return
+      end
+
       new_value = +''
       ['font-style', 'font-variant', 'font-weight'].each do |property|
         unless declarations[property].value == 'normal'
@@ -724,6 +701,58 @@ module CssParser
         s.strip!
         s
       end
+    end
+
+    # Longhand values of <tt>[style || variant || weight] size[/line-height] family</tt>,
+    # or nil when the value does not have this form.
+    def parse_font_shorthand(value)
+      # reset properties to 'normal' per http://www.w3.org/TR/CSS21/fonts.html#font-shorthand
+      font_props = {
+        'font-style' => 'normal',
+        'font-variant' => 'normal',
+        'font-weight' => 'normal'
+      }
+
+      parts = split_value_preserving_function_whitespace(value)
+
+      while (part = parts.shift)
+        case part
+        when /\Anormal\z/i then next
+        when /\A(?:italic|oblique)\z/i then font_props['font-style'] = part
+        when /\Asmall-caps\z/i then font_props['font-variant'] = part
+        when /\A(?:[1-9]\d*|bold|bolder|lighter)\z/i then font_props['font-weight'] = part
+        else break
+        end
+      end
+
+      return unless part && FONT_SIZE_RX.match?(part)
+
+      size, line_height = split_font_size(part)
+
+      # handle spaces around the slash, e.g. 14px / 16px
+      line_height = parts.shift[1..] if line_height.nil? && parts.first&.start_with?('/')
+      line_height = parts.shift if line_height&.empty?
+
+      return if parts.empty?
+
+      font_props['font-size'] = size
+      font_props['line-height'] = line_height || 'normal'
+      font_props['font-family'] = parts.join(' ')
+      font_props
+    end
+
+    # Split at the first slash that is not part of a function like calc()
+    def split_font_size(value)
+      depth = 0
+      value.each_char.with_index do |char, i|
+        case char
+        when '(' then depth += 1
+        when ')' then depth -= 1
+        when '/' then return [value[0, i], value[(i + 1)..]] if depth.zero?
+        end
+      end
+
+      [value, nil]
     end
 
     def split_value_preserving_function_whitespace(value)

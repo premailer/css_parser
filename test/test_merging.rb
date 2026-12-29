@@ -90,6 +90,25 @@ class MergingTests < Minitest::Test
     assert_equal 'bold 11px Arial;', merged['font']
   end
 
+  def test_merging_fonts_with_css_wide_keywords
+    rs1 = RuleSet.new(block: 'font: inherit;')
+    rs2 = RuleSet.new(block: 'color: red;')
+    rs3 = RuleSet.new(block: 'font-weight: bold;')
+    assert_equal 'inherit;', CssParser.merge(rs1, rs2)['font']
+
+    merged = CssParser.merge(rs1, rs3)
+    assert_equal '', merged['font']
+    assert_equal 'inherit;', merged['font-size']
+    assert_equal 'bold;', merged['font-weight']
+  end
+
+  def test_merging_fonts_without_equivalent_declarations
+    rs1 = RuleSet.new(block: 'font: 12px Arial;')
+    rs2 = RuleSet.new(block: 'font: caption;')
+    assert_equal 'font: caption;', CssParser.merge(rs1, rs2).declarations_to_s[/font: .*/]
+    assert_equal '12px;', CssParser.merge(rs2, rs1)['font-size']
+  end
+
   def test_raising_error_on_bad_type
     assert_raises ArgumentError do
       CssParser.merge([1, 2, 3])
