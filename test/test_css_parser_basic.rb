@@ -77,4 +77,10 @@ class CssParserBasicTests < Minitest::Test
     hash = @cp.to_h
     assert_equal 'blue', hash['all']['div']['color']
   end
+
+  def test_statement_at_rules_are_not_part_of_the_next_selector
+    @cp.add_block!("@namespace svg url(http://www.w3.org/2000/svg);\n@layer base, theme;\np { color: red; }")
+
+    assert_equal ['color: red;'], @cp.find_by_selector('p')
+  end
 end

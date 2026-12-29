@@ -483,6 +483,10 @@ module CssParser
             current_media_queries = [:all]
             in_media_block = false
           end
+        elsif !in_string && token.include?(';') && current_selectors.lstrip.start_with?('@')
+          # a statement such as @namespace or @layer ends here and is not part of the next selector
+          current_selectors = +''
+          rule_start = nil
         elsif !in_string && token.include?('{')
           current_selectors.strip!
           in_declarations += 1

@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix at-rule statements such as `@namespace url(...);` and `@layer a, b;` becoming part of the next rule's selector
 ### Version 3.10.0
 * Fix expanding `list-style` when the image file name contains a keyword (e.g. `url(circle.png)` became `list-style-type: circle` and `url(.png)`)
 * Fix `expand_shorthand!` dropping 4 and 8 digit hex colors with alpha (e.g. `#ffffff80`) from `background` and `border`
