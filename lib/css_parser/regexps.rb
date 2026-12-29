@@ -67,7 +67,7 @@ module CssParser
   # start of a font-size: a number, a keyword or a math function
   FONT_SIZE_RX = %r{\A(?:[+.\d]|(?:(?:x{1,2}-)?small|(?:x{1,3}-)?large|medium|smaller|larger|auto)(?:/|\z)|(?:calc|min|max|clamp)\()}i.freeze
   RE_BORDER_STYLE = /(\s*^)?(none|hidden|dotted|dashed|solid|double|dot-dash|dot-dot-dash|wave|groove|ridge|inset|outset)(\s*$)?/imx.freeze
-  RE_BORDER_UNITS = Regexp.union(BOX_MODEL_UNITS_RX, /(thin|medium|thick)/i)
+  RE_BORDER_UNITS = /(?<!\w)#{Regexp.union(BOX_MODEL_UNITS_RX, /(thin|medium|thick)/i)}/.freeze
 
   # Functions like calc, var, clamp, etc.
   # Possessive quantifiers + recursion-first alternation avoid exponential
