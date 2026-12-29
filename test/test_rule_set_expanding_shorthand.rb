@@ -98,6 +98,46 @@ class RuleSetExpandingShorthandTests < Minitest::Test
     assert_equal("\"Helvetica-Neue-Light 45\", 'verdana', helvetica, sans-serif", declarations['font-family'])
   end
 
+  def test_getting_unquoted_font_families_with_spaces_from_shorthand
+    declarations = expand_declarations('font: 12px -apple-system, Helvetica Neue, "A, B", X')
+    assert_equal('-apple-system, Helvetica Neue, "A, B", X', declarations['font-family'])
+  end
+
+  def test_getting_font_size_without_leading_zero_from_shorthand
+    declarations = expand_declarations('font: bold .9rem/1.5 Arial')
+    assert_equal('.9rem', declarations['font-size'])
+    assert_equal('1.5', declarations['line-height'])
+  end
+
+  def test_getting_font_size_with_function_from_shorthand
+    declarations = expand_declarations('font: calc(1em / 2 + 2px)/calc(1 / 2) Arial')
+    assert_equal('calc(1em / 2 + 2px)', declarations['font-size'])
+    assert_equal('calc(1 / 2)', declarations['line-height'])
+    assert_equal('Arial', declarations['font-family'])
+  end
+
+  def test_getting_zero_font_size_from_shorthand
+    declarations = expand_declarations('font: 0/0 a')
+    assert_equal('normal', declarations['font-weight'])
+    assert_equal('0', declarations['font-size'])
+    assert_equal('0', declarations['line-height'])
+    assert_equal('a', declarations['font-family'])
+  end
+
+  def test_expanding_font_shorthand_with_css_wide_keyword
+    ['inherit', 'initial', 'unset'].each do |keyword|
+      declarations = expand_declarations("font: #{keyword}")
+      assert_equal(['font-style', 'font-variant', 'font-weight', 'font-size', 'line-height', 'font-family'], declarations.keys)
+      assert_equal([keyword], declarations.values.uniq)
+    end
+  end
+
+  def test_not_expanding_font_shorthand_without_equivalent_declarations
+    ['caption', 'var(--font)', '12px', 'bold Arial', 'condensed 12px Arial', '12px/ '].each do |value|
+      assert_equal({'font' => value.strip}, expand_declarations("font: #{value}"))
+    end
+  end
+
   def test_getting_font_weight_from_shorthand
     ['300', 'bold', 'bolder', 'lighter', 'normal'].each do |unit|
       shorthand = "font: #{unit} italic 12px sans-serif;"
