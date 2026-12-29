@@ -477,10 +477,12 @@ module CssParser
         if CssParser::RE_INHERIT.match?(value)
           LIST_STYLE_PROPERTIES.to_h { |key| [key, 'inherit'] }
         else
+          # take the url() out first, its file name may contain a keyword, e.g. url(circle.png)
+          image = value.slice!(CssParser::URI_RX)
           {
             'list-style-type' => value.slice!(CssParser::RE_LIST_STYLE_TYPE),
             'list-style-position' => value.slice!(CssParser::RE_INSIDE_OUTSIDE),
-            'list-style-image' => value.slice!(CssParser::URI_RX_OR_NONE)
+            'list-style-image' => image || value.slice!(CssParser::RE_NONE)
           }
         end
 
