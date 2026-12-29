@@ -296,6 +296,11 @@ class RuleSetExpandingShorthandTests < Minitest::Test
     end
   end
 
+  def test_getting_list_style_type_and_image_both_none
+    declarations = expand_declarations('list-style: none none;')
+    assert_equal({'list-style-type' => 'none', 'list-style-image' => 'none'}, declarations)
+  end
+
   def test_expanding_shorthand_with_replaced_properties_after
     shorthand = 'line-height: 0.25px !important; font-style: normal; font: small-caps italic 12px sans-serif; font-size: 12em;'
     declarations = expand_declarations(shorthand)

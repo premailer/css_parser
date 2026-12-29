@@ -518,7 +518,7 @@ module CssParser
           {
             'list-style-type' => value.slice!(CssParser::RE_LIST_STYLE_TYPE),
             'list-style-position' => value.slice!(CssParser::RE_INSIDE_OUTSIDE),
-            'list-style-image' => image || value.slice!(CssParser::URI_RX_OR_NONE)
+            'list-style-image' => image || value.slice!(CssParser::RE_NONE)
           }
         end
 
