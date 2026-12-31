@@ -229,7 +229,7 @@ class RuleSetExpandingShorthandTests < Minitest::Test
       assert_equal("30% -0.15#{unit}", declarations['background-position'])
     end
 
-    ['left', 'center', 'right', 'top', 'bottom', 'inherit', '0 -20px', '10px 0', '0 0', '1.5rem 2vw'].each do |position|
+    ['left', 'center', 'right', 'top', 'bottom', 'inherit', '0 -20px', '10px 0', '0 0', '1.5rem 2vw', 'right 10px center', 'right 10px top 20px'].each do |position|
       shorthand = "background: url('chess.png') #000fff #{position} no-repeat fixed;"
       declarations = expand_declarations(shorthand)
       assert_equal(position, declarations['background-position'])

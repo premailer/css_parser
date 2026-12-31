@@ -62,7 +62,8 @@ module CssParser
   RE_LENGTH_OR_PERCENTAGE = Regexp.new('([\-]*(([0-9]*\.[0-9]+)|[0-9]+)(rem|vw|vh|vmin|vmax|vm|e[mx]+|px|[cm]+m|p[tc+]|in|\%)|\b0(?![^\s/]|.*\)))', Regexp::IGNORECASE)
   RE_SINGLE_BACKGROUND_POSITION = /#{RE_LENGTH_OR_PERCENTAGE}|left|center|right|top|bottom/i.freeze
   RE_SINGLE_BACKGROUND_SIZE = /#{RE_LENGTH_OR_PERCENTAGE}|auto|cover|contain|initial|inherit/i.freeze
-  RE_BACKGROUND_POSITION = /#{RE_SINGLE_BACKGROUND_POSITION}\s+#{RE_SINGLE_BACKGROUND_POSITION}|#{RE_SINGLE_BACKGROUND_POSITION}/.freeze
+  # up to four values, e.g. right 10px top 20px
+  RE_BACKGROUND_POSITION = /(?:#{RE_SINGLE_BACKGROUND_POSITION})(?:\s+(?:#{RE_SINGLE_BACKGROUND_POSITION})){0,3}/.freeze
   RE_BACKGROUND_SIZE = %r{\s*/\s*(#{RE_SINGLE_BACKGROUND_SIZE}\s+#{RE_SINGLE_BACKGROUND_SIZE}|#{RE_SINGLE_BACKGROUND_SIZE})}.freeze
   # start of a font-size: a number, a keyword or a math function
   FONT_SIZE_RX = %r{\A(?:[+.\d]|(?:(?:x{1,2}-)?small|(?:x{1,3}-)?large|medium|smaller|larger|auto)(?:/|\z)|(?:calc|min|max|clamp)\()}i.freeze

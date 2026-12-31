@@ -1,6 +1,8 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix `expand_shorthand!` and `CssParser.merge` cutting the position of a `background` after two values (e.g. `url(a.png) right 10px top 20px` became `background-position: right 10px`)
+
 ### Version 3.10.0
 * Fix expanding `list-style` when the image file name contains a keyword (e.g. `url(circle.png)` became `list-style-type: circle` and `url(.png)`)
 * Fix `expand_shorthand!` dropping 4 and 8 digit hex colors with alpha (e.g. `#ffffff80`) from `background` and `border`
