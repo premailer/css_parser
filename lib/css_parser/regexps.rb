@@ -71,22 +71,20 @@ module CssParser
   RE_BORDER_UNITS = /(?<!\w)#{Regexp.union(BOX_MODEL_UNITS_RX, /(thin|medium|thick)/i)}/.freeze
 
   # Functions like calc, var, clamp, etc.
-  # Possessive quantifiers + recursion-first alternation avoid exponential
-  # backtracking on unclosed functions, the timeout is a backstop.
+  # Possessive quantifiers avoid exponential backtracking on unclosed
+  # functions, the timeout is a backstop.
   RE_FUNCTIONS = Regexp.new(
     /
       (
         [a-z0-9-]+        # function name
       )
-      (?>
+      (
         \(                # opening parenthesis
           (?:
-            \g<0>         # nested function
+            [^()]++
             |
-            [^()a-z0-9]++
-            |
-            [a-z0-9-]++ (?!\()
-          )*
+            \g<2>         # nested function or parentheses
+          )*+
         \)                # closing parenthesis
       )
     /imx,

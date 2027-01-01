@@ -439,6 +439,17 @@ class RuleSetExpandingShorthandTests < Minitest::Test
     assert_equal expected_declarations, declarations
   end
 
+  def test_functions_with_parentheses
+    declarations = expand_declarations('margin: calc((1em + 2px) / 2) max(0px, calc((100% - 10px)/2))')
+    expected_declarations = {
+      'margin-top' => 'calc((1em + 2px) / 2)',
+      'margin-right' => 'max(0px, calc((100% - 10px)/2))',
+      'margin-bottom' => 'calc((1em + 2px) / 2)',
+      'margin-left' => 'max(0px, calc((100% - 10px)/2))'
+    }
+    assert_equal expected_declarations, declarations
+  end
+
   def test_unclosed_function_does_not_hang
     # the balanced x() gets the value past the unmatched-parenthesis check in parse_declarations!
     padding = 'a' * 10_000
