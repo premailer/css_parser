@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Test on ruby 4.1
 * Fix `expand_shorthand!` and `CssParser.merge` cutting the position of a `background` after two values (e.g. `url(a.png) right 10px top 20px` became `background-position: right 10px`)
 * Fix at-rule statements such as `@namespace url(...);` and `@layer a, b;` becoming part of the next rule's selector
 * Fix `expand_shorthand!` and `CssParser.merge` raising `ArgumentError` for parentheses inside a function (e.g. `margin: calc((1em + 2px) / 2)`)
