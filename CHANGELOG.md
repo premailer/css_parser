@@ -1,6 +1,7 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix at-rule statements such as `@namespace url(...);` and `@layer a, b;` becoming part of the next rule's selector
 * Fix `expand_shorthand!` and `CssParser.merge` raising `ArgumentError` for parentheses inside a function (e.g. `margin: calc((1em + 2px) / 2)`)
 
 ### Version 3.10.0
