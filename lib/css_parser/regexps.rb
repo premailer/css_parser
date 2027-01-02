@@ -281,5 +281,23 @@ module CssParser
   RE_COLOUR_HEX = /\s*#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b/.freeze
   RE_COLOUR_NAMED = /\s*\b(#{NAMED_COLOURS.join('|')})\b/i.freeze
   RE_COLOUR = Regexp.union(RE_COLOUR_NUMERIC, RE_COLOUR_NUMERIC_ALPHA, RE_COLOUR_HEX, RE_COLOUR_NAMED)
+
+  # Space separated rgb/hsl and newer functions, e.g. rgb(0 0 0 / 50%) or oklch(60% 0.2 30), that are not inside another
+  # function, e.g. a gradient. Comma separated rgb/hsl are left to RE_COLOUR.
+  # Quotes are only allowed as url("..."), a colour must never be taken out of a string.
+  # Arguments can contain two levels of parentheses, not any number of them, to stay linear on unclosed ones.
+  # Not a part of RE_COLOUR, possessive quantifiers would disable the memoization that keeps it linear.
+  RE_COLOUR_FUNCTION = /
+    \A(?:
+      [^()"'\\]
+      |
+      \(\s*#{RE_STRING}\s*\)
+      |
+      (?<arguments>\((?:[^()"'\\]++|\((?:[^()"'\\]++|\([^()"'\\]*+\))*+\))*+\))
+    )*?
+    \K(?<![\w-])
+    (?:(?:rgb|hsl)a?(?!\([^(),]*+,)|hwb|lab|lch|oklab|oklch|color|color-mix|contrast-color)
+    \g<arguments>
+  /ix.freeze
   # :startdoc:
 end

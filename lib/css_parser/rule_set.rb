@@ -372,11 +372,13 @@ module CssParser
         if value.match(CssParser::RE_INHERIT)
           BACKGROUND_PROPERTIES.to_h { |key| [key, 'inherit'] }
         else
+          # take the colour function out first, its arguments can look like other values, e.g. oklch(50% none 0)
+          colour = value.slice!(CssParser::RE_COLOUR_FUNCTION)
           {
             'background-image' => value.slice!(CssParser::RE_IMAGE),
             'background-attachment' => value.slice!(CssParser::RE_SCROLL_FIXED),
             'background-repeat' => value.slice!(CssParser::RE_REPEAT),
-            'background-color' => value.slice!(CssParser::RE_COLOUR),
+            'background-color' => colour || value.slice!(CssParser::RE_COLOUR),
             'background-size' => extract_background_size_from(value),
             'background-position' => value.slice!(CssParser::RE_BACKGROUND_POSITION)
           }
@@ -399,9 +401,11 @@ module CssParser
 
         value = declaration.value.dup
 
+        # take the colour function out first, its arguments can look like a width, e.g. rgb(0 0 0)
+        colour = value.slice!(CssParser::RE_COLOUR_FUNCTION)
         replacement = {
           "#{k}-width" => value.slice!(CssParser::RE_BORDER_UNITS),
-          "#{k}-color" => value.slice!(CssParser::RE_COLOUR),
+          "#{k}-color" => colour || value.slice!(CssParser::RE_COLOUR),
           "#{k}-style" => value.slice!(CssParser::RE_BORDER_STYLE)
         }
 

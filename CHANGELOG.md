@@ -1,6 +1,8 @@
 ## Ruby CSS Parser CHANGELOG
 
 ### Unreleased
+* Fix `expand_shorthand!` and `CssParser.merge` dropping space separated `rgb()`/`hsl()` and newer color functions such as `oklch()` and `color-mix()` from `background` and `border` (e.g. `border: 1px solid rgb(0 0 0)` lost its color)
+
 ### Version 3.11.0
 * Test on ruby 4.1
 * Fix `expand_shorthand!` and `CssParser.merge` cutting the position of a `background` after two values (e.g. `url(a.png) right 10px top 20px` became `background-position: right 10px`)
