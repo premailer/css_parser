@@ -275,6 +275,51 @@ class RuleSetExpandingShorthandTests < Minitest::Test
     end
   end
 
+  def test_getting_colour_function_from_shorthand
+    [
+      'rgb(0 0 0)', 'rgb(255 0 0 / 50%)', 'rgba(0 0 0 / .5)', 'hsl(120deg 100% 50%)', 'hwb(194 0% 0% / 0.5)',
+      'lab(50% 40 59.5)', 'lch(52.2% 72.2 50)', 'oklab(59% 0.1 0.1)', 'OKLCH(60% 0.2 30)', 'oklch(50% none 0)',
+      'color(display-p3 1 0.5 0)', 'color-mix(in srgb, red 50%, blue)', 'contrast-color(red)',
+      'rgb(0 0 0 / calc(1 / 2))', 'rgb(from var(--c, rgb(0 0 0)) r g b)'
+    ].each do |colour|
+      ["#{colour} url('chess.png') 10px 0 / 50% no-repeat", "url('chess.png') no-repeat 10px 0 / 50% #{colour}"].each do |background|
+        assert_equal(
+          {
+            'background-image' => "url('chess.png')", 'background-repeat' => 'no-repeat', 'background-color' => colour,
+            'background-size' => '50%', 'background-position' => '10px 0'
+          },
+          expand_declarations("background: #{background};")
+        )
+      end
+      assert_equal({'background-color' => colour}, expand_declarations("background: #{colour};"))
+
+      ["1px solid #{colour}", "#{colour} 1px solid", "solid #{colour} 1px"].each do |border|
+        assert_equal(
+          {'border-left-width' => '1px', 'border-left-color' => colour, 'border-left-style' => 'solid'},
+          expand_declarations("border-left: #{border};")
+        )
+      end
+      # the arguments are not a width
+      assert_equal({'border-left-color' => colour, 'border-left-style' => 'solid'}, expand_declarations("border-left: solid #{colour};"))
+    end
+  end
+
+  def test_ignoring_colour_function_inside_other_values
+    ['linear-gradient(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.8))', 'var(--bg, rgb(0 0 0))'].each do |value|
+      assert_equal({'background' => value}, expand_declarations("background: #{value};"))
+      assert_equal('#fff', expand_declarations("background: #{value} #fff;")['background-color'])
+    end
+
+    image = 'url("a) rgb(0 0 0).png")'
+    assert_equal({'background-image' => image}, expand_declarations("background: #{image};"))
+
+    declarations = expand_declarations('background: linear-gradient(rgb(0 0 0), red) no-repeat rgb(0 0 0);')
+    assert_equal(
+      {'background-image' => 'linear-gradient(rgb(0 0 0), red)', 'background-repeat' => 'no-repeat', 'background-color' => 'rgb(0 0 0)'},
+      declarations
+    )
+  end
+
   def test_getting_background_attachment_from_shorthand
     ['scroll', 'fixed', 'inherit'].each do |attachment|
       shorthand = "background:#0f0f0f url('chess.png') center repeat #{attachment};"

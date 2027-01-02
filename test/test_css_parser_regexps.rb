@@ -2,6 +2,7 @@
 # frozen_string_literal: true
 
 require_relative 'test_helper'
+require 'timeout'
 
 # Test cases for CSS regular expressions
 #
@@ -64,6 +65,27 @@ class CssParserRegexpTests < Minitest::Test
       'color:  alice_blue'
     ].each do |colour|
       refute_match(CssParser::RE_COLOUR, colour)
+    end
+  end
+
+  def test_colour_function
+    ['rgb(0 0 0)', 'hsla(120deg 100% 50% / 50%)', 'OKLCH(60% 0.2 30)', 'color-mix(in srgb, red, rgb(0 0 0 / calc(1 / 2)))'].each do |colour|
+      assert_equal colour, "url(a.png) #{colour} none".match(CssParser::RE_COLOUR_FUNCTION).to_s
+      assert_equal colour, "url( 'a\\')(.png' ) #{colour}".match(CssParser::RE_COLOUR_FUNCTION).to_s
+    end
+
+    [
+      'rgb(0, 0, 0)', 'rgb 0 0 0', 'oklch(60% 0.2 30', 'my-color(1)', 'my_lab(1)', 'var(--c)', 'var(--c, rgb(0 0 0))',
+      'linear-gradient(rgb(0 0 0 / 50%), oklch(60% 0.2 30))', 'url("a) rgb(0 0 0)")', "url('\\') rgb(0 0 0)')",
+      %q{url(a') "') rgb(0 0 0)"}, %q{\' "' rgb(0 0 0)"}, "rgb('(') )"
+    ].each do |value|
+      refute_match(CssParser::RE_COLOUR_FUNCTION, value)
+    end
+  end
+
+  def test_colour_function_does_not_backtrack
+    ['rgb(', 'rgb(0 ', 'color-mix(a(', 'rgb(a(b()', 'rgb(,)', 'a(b) ', ' ', '"', "('"].each do |str|
+      Timeout.timeout(5) { refute_match(CssParser::RE_COLOUR_FUNCTION, "x#{str * 50_000}x") }
     end
   end
 
